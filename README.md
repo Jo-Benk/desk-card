@@ -3,6 +3,13 @@
 Lovelace-Karte für Home Assistant, die einen höhenverstellbaren Schreibtisch visualisiert:
 animierte Seitenansicht mit Live-Höhe, Lineal, Hoch/Stopp/Runter und Memory-Tasten.
 
+> **Hinweis zur Entwicklung mit KI:** Diese Integration entwickle ich mit Unterstützung von
+> [Claude](https://www.anthropic.com/claude), einem KI-Assistenten von Anthropic. Code und Dokumentation
+> entstehen zu großen Teilen im Dialog mit Claude. Ich entscheide über jede Änderung und bin als Maintainer
+> dafür verantwortlich. Fehler oder Auffälligkeiten bitte als [Issue](https://github.com/JoBenk17B/knx-bridge/issues) melden.
+>
+> *This integration is developed with the help of Claude, an AI assistant by Anthropic. I review every change and remain responsible as maintainer.*
+
 ## Funktionen
 - Tischplatte, Monitor und Lampe fahren animiert mit der aktuellen Höhe mit
 - Lineal mit Höhenmarker in cm
