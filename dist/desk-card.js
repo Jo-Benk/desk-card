@@ -3,7 +3,7 @@
  * Visualisiert einen höhenverstellbaren Schreibtisch mit animierter Höhe,
  * Hoch/Stopp/Runter sowie frei wählbaren Positions- und Memory-Tasten.
  */
-const CARD_VERSION = "1.1.0";
+const CARD_VERSION = "1.2.0";
 
 const DEFAULTS = {
   name: "Schreibtisch",
@@ -18,7 +18,7 @@ const MAX_PRESETS = 4;
 
 // Zeichengeometrie (SVG-Koordinaten)
 const FLOOR_Y = 250;
-const PX_PER_CM = 1.45;
+const PX_PER_CM = 1.0;
 
 class DeskCard extends HTMLElement {
   static getConfigElement() {
@@ -68,11 +68,12 @@ class DeskCard extends HTMLElement {
   }
 
   getCardSize() {
-    return 6;
+    return 4;
   }
 
+  // Keine feste Zeilenzahl: Höhe ergibt sich aus dem Inhalt (verhindert Überlappung)
   getGridOptions() {
-    return { columns: 12, rows: 6, min_columns: 6, min_rows: 5 };
+    return { columns: 6, min_columns: 6 };
   }
 
   /* ---------- Hilfsfunktionen ---------- */
@@ -125,19 +126,16 @@ class DeskCard extends HTMLElement {
 
     const minY = FLOOR_Y - c.min_height * PX_PER_CM;
     const maxY = FLOOR_Y - c.max_height * PX_PER_CM;
+    const vbTop = Math.floor(maxY - 90); // Platz für Monitor bei max. Höhe
+    const outerTop = Math.min(minY + 14, FLOOR_Y - 40);
 
     // Lineal-Ticks alle 10 cm
     let ticks = "";
     const startTick = Math.ceil(c.min_height / 10) * 10;
     for (let h = startTick; h <= c.max_height; h += 10) {
       const y = FLOOR_Y - h * PX_PER_CM;
-      ticks += `<line x1="22" x2="32" y1="${y}" y2="${y}" class="tick"/>
-                <text x="18" y="${y + 3.5}" class="tick-label">${h}</text>`;
-    }
-    for (let h = Math.ceil(c.min_height / 5) * 5; h <= c.max_height; h += 5) {
-      if (h % 10 === 0) continue;
-      const y = FLOOR_Y - h * PX_PER_CM;
-      ticks += `<line x1="27" x2="32" y1="${y}" y2="${y}" class="tick minor"/>`;
+      ticks += `<line x1="${h % 20 === 0 ? 22 : 27}" x2="32" y1="${y}" y2="${y}" class="tick"/>` +
+        (h % 20 === 0 ? `<text x="18" y="${y + 3.5}" class="tick-label">${h}</text>` : "");
     }
 
     const presets = (c.presets || [])
@@ -150,16 +148,16 @@ class DeskCard extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style>
         :host { display: block; }
-        ha-card { padding: 16px; overflow: hidden; }
+        ha-card { padding: 12px 12px 10px; overflow: hidden; }
         .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
-        .title { font-size: 1.1rem; font-weight: 500; color: var(--primary-text-color); cursor: pointer; }
-        .badge { font-size: .75rem; padding: 3px 10px; border-radius: 999px;
+        .title { font-size: 1rem; font-weight: 500; color: var(--primary-text-color); cursor: pointer; }
+        .badge { font-size: .72rem; padding: 2px 8px; border-radius: 999px;
                  background: var(--secondary-background-color); color: var(--secondary-text-color);
                  display: inline-flex; align-items: center; gap: 4px; transition: background .3s, color .3s; }
         .badge.moving { background: var(--accent-color, #ff9800); color: #fff; }
         .badge.unavailable { background: var(--error-color, #db4437); color: #fff; }
         .stage { position: relative; }
-        svg { width: 100%; height: auto; display: block; }
+        svg { width: 100%; height: auto; max-height: 190px; display: block; margin: 0 auto; }
         .floor { stroke: var(--divider-color, #ccc); stroke-width: 2; }
         .tick { stroke: var(--secondary-text-color); stroke-width: 1; opacity: .6; }
         .tick.minor { opacity: .3; }
@@ -182,20 +180,21 @@ class DeskCard extends HTMLElement {
         .arrow { fill: var(--accent-color, #ff9800); opacity: 0; transition: opacity .3s; }
         .arrow.on { opacity: 1; animation: pulse 0.8s ease-in-out infinite; }
         @keyframes pulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
-        .controls { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
-        .group { display: flex; gap: 6px; background: var(--secondary-background-color); padding: 6px; border-radius: 14px; }
-        .key { border: none; cursor: pointer; min-width: 44px; height: 44px; border-radius: 10px;
+        .controls { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+        .group { display: flex; gap: 4px; background: var(--secondary-background-color); padding: 4px; border-radius: 12px; }
+        .key { border: none; cursor: pointer; min-width: 36px; height: 36px; border-radius: 9px;
                background: var(--card-background-color, #fff); color: var(--primary-text-color);
-               font-size: 1rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center;
-               box-shadow: 0 1px 2px rgba(0,0,0,.15); transition: transform .1s, background .2s, color .2s; padding: 0 10px; }
+               font-size: .95rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center;
+               box-shadow: 0 1px 2px rgba(0,0,0,.15); transition: transform .1s, background .2s, color .2s; padding: 0 8px; }
         .key:active { transform: scale(.93); }
         .key:hover { background: var(--primary-color); color: var(--text-primary-color, #fff); }
-        .key ha-icon { --mdc-icon-size: 22px; }
+        .key ha-icon { --mdc-icon-size: 20px; }
         .key.memory { color: var(--accent-color, #ff9800); }
         .key.memory.armed { background: var(--accent-color, #ff9800); color: #fff; animation: blink 1s steps(2) infinite; }
         .preset.armed { outline: 2px dashed var(--accent-color, #ff9800); outline-offset: 2px; }
         @keyframes blink { 50% { opacity: .55; } }
-        .hint { text-align: center; font-size: .8rem; color: var(--secondary-text-color); min-height: 1.1em; margin-top: 6px; }
+        .hint { text-align: center; font-size: .78rem; color: var(--secondary-text-color); margin-top: 4px; }
+        .hint:empty { display: none; }
       </style>
       <ha-card>
         <div class="header">
@@ -203,7 +202,7 @@ class DeskCard extends HTMLElement {
           <div class="badge" id="badge"><ha-icon icon="mdi:desk" style="--mdc-icon-size:14px"></ha-icon><span id="badgeText">–</span></div>
         </div>
         <div class="stage">
-          <svg viewBox="0 -30 320 290" id="svg">
+          <svg viewBox="0 ${vbTop} 320 ${FLOOR_Y + 4 - vbTop}" id="svg">
             <defs><clipPath id="floorclip"><rect x="0" y="-100" width="320" height="${FLOOR_Y - 6 + 100}"/></clipPath></defs>
             <!-- Lineal -->
             <line x1="32" x2="32" y1="${maxY}" y2="${minY}" class="range"/>
@@ -236,8 +235,8 @@ class DeskCard extends HTMLElement {
             </g></g>
 
             <!-- Feste äußere Säulen + Füße (über den inneren gezeichnet) -->
-            <rect class="leg-outer" x="93"  y="${FLOOR_Y - 92}" width="20" height="88" rx="3"/>
-            <rect class="leg-outer" x="247" y="${FLOOR_Y - 92}" width="20" height="88" rx="3"/>
+            <rect class="leg-outer" x="93"  y="${outerTop}" width="20" height="${FLOOR_Y - 4 - outerTop}" rx="3"/>
+            <rect class="leg-outer" x="247" y="${outerTop}" width="20" height="${FLOOR_Y - 4 - outerTop}" rx="3"/>
             <rect class="foot" x="70"  y="${FLOOR_Y - 8}" width="66" height="7" rx="3.5"/>
             <rect class="foot" x="224" y="${FLOOR_Y - 8}" width="66" height="7" rx="3.5"/>
 
