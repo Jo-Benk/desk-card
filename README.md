@@ -3,6 +3,8 @@
 Lovelace-Karte für Home Assistant, die einen höhenverstellbaren Schreibtisch visualisiert:
 animierte Seitenansicht mit Live-Höhe, Lineal, Hoch/Stopp/Runter und Memory-Tasten.
 
+![Desk Card – Sitzposition und beim Hochfahren](images/preview.png)
+
 > **Hinweis zur Entwicklung mit KI:** Diese Integration entwickle ich mit Unterstützung von
 > [Claude](https://www.anthropic.com/claude), einem KI-Assistenten von Anthropic. Code und Dokumentation
 > entstehen zu großen Teilen im Dialog mit Claude. Ich entscheide über jede Änderung und bin als Maintainer
