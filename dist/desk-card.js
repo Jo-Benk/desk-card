@@ -3,7 +3,7 @@
  * Visualisiert einen höhenverstellbaren Schreibtisch mit animierter Höhe,
  * Hoch/Stopp/Runter sowie frei wählbaren Positions- und Memory-Tasten.
  */
-const CARD_VERSION = "1.2.0";
+const CARD_VERSION = "1.3.0";
 
 const DEFAULTS = {
   name: "Schreibtisch",
@@ -147,17 +147,20 @@ class DeskCard extends HTMLElement {
 
     this.shadowRoot.innerHTML = `
       <style>
-        :host { display: block; }
-        ha-card { padding: 12px 12px 10px; overflow: hidden; }
-        .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
-        .title { font-size: 1rem; font-weight: 500; color: var(--primary-text-color); cursor: pointer; }
+        :host { display: block; height: 100%; }
+        ha-card { padding: 12px 12px 10px; overflow: hidden; height: 100%; box-sizing: border-box;
+                  display: flex; flex-direction: column; }
+        .body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+        .header { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; min-width: 0; }
+        .title { font-size: 1rem; font-weight: 500; color: var(--primary-text-color); cursor: pointer;
+                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
         .badge { font-size: .72rem; padding: 2px 8px; border-radius: 999px;
                  background: var(--secondary-background-color); color: var(--secondary-text-color);
-                 display: inline-flex; align-items: center; gap: 4px; transition: background .3s, color .3s; }
+                 display: inline-flex; align-items: center; gap: 4px; transition: background .3s, color .3s; white-space: nowrap; flex-shrink: 0; }
         .badge.moving { background: var(--accent-color, #ff9800); color: #fff; }
         .badge.unavailable { background: var(--error-color, #db4437); color: #fff; }
-        .stage { position: relative; }
-        svg { width: 100%; height: auto; max-height: 190px; display: block; margin: 0 auto; }
+        .stage { position: relative; flex: 0 1 auto; min-height: 60px; min-width: 0; display: block; }
+        svg { width: 100%; height: 100%; max-height: var(--desk-graphic-height, 180px); display: block; }
         .floor { stroke: var(--divider-color, #ccc); stroke-width: 2; }
         .tick { stroke: var(--secondary-text-color); stroke-width: 1; opacity: .6; }
         .tick.minor { opacity: .3; }
@@ -180,9 +183,9 @@ class DeskCard extends HTMLElement {
         .arrow { fill: var(--accent-color, #ff9800); opacity: 0; transition: opacity .3s; }
         .arrow.on { opacity: 1; animation: pulse 0.8s ease-in-out infinite; }
         @keyframes pulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
-        .controls { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 6px; }
+        .controls { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; flex: 0 0 auto; }
         .group { display: flex; gap: 4px; background: var(--secondary-background-color); padding: 4px; border-radius: 12px; }
-        .key { border: none; cursor: pointer; min-width: 36px; height: 36px; border-radius: 9px;
+        .key { border: none; cursor: pointer; min-width: 36px; height: 36px; border-radius: 9px; flex: 1 1 0; box-sizing: border-box;
                background: var(--card-background-color, #fff); color: var(--primary-text-color);
                font-size: .95rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center;
                box-shadow: 0 1px 2px rgba(0,0,0,.15); transition: transform .1s, background .2s, color .2s; padding: 0 8px; }
@@ -195,23 +198,46 @@ class DeskCard extends HTMLElement {
         @keyframes blink { 50% { opacity: .55; } }
         .hint { text-align: center; font-size: .78rem; color: var(--secondary-text-color); margin-top: 4px; }
         .hint:empty { display: none; }
+
+        /* ---- Schmal (< 300 px) ---- */
+        ha-card.s { padding: 10px 10px 8px; }
+        ha-card.s .title { font-size: .92rem; }
+        ha-card.s .badge ha-icon { display: none; }
+        ha-card.s .ruler { display: none; }
+        ha-card.s { --desk-graphic-height: 140px; }
+        ha-card.s .controls { flex-direction: column; align-items: stretch; }
+        ha-card.s .group { width: 100%; box-sizing: border-box; }
+        ha-card.s .key { min-width: 0; height: 34px; padding: 0 4px; }
+
+        /* ---- Normal (300–479 px) ---- */
+        ha-card.m .group { flex: 0 1 auto; }
+
+        /* ---- Breit (>= 480 px): Grafik links, Tasten rechts ---- */
+        ha-card.l .body { flex-direction: row; align-items: center; gap: 12px; }
+        ha-card.l .stage { flex: 1 1 auto; align-self: stretch; display: flex; align-items: center; }
+        ha-card.l { --desk-graphic-height: 210px; }
+        ha-card.l .controls { flex: 0 0 auto; flex-direction: column; flex-wrap: nowrap; justify-content: center; align-items: stretch; width: 184px; }
+        ha-card.l .group { flex: 0 0 auto; flex-wrap: nowrap; }
+        ha-card.l .key { height: 40px; min-width: 0; padding: 0 4px; }
       </style>
       <ha-card>
         <div class="header">
           <div class="title" id="title">${c.name}</div>
           <div class="badge" id="badge"><ha-icon icon="mdi:desk" style="--mdc-icon-size:14px"></ha-icon><span id="badgeText">–</span></div>
         </div>
+        <div class="body">
         <div class="stage">
-          <svg viewBox="0 ${vbTop} 320 ${FLOOR_Y + 4 - vbTop}" id="svg">
-            <defs><clipPath id="floorclip"><rect x="0" y="-100" width="320" height="${FLOOR_Y - 6 + 100}"/></clipPath></defs>
+          <svg viewBox="0 ${vbTop} 320 ${FLOOR_Y + 1 - vbTop}" preserveAspectRatio="xMidYMax meet" id="svg">
             <!-- Lineal -->
-            <line x1="32" x2="32" y1="${maxY}" y2="${minY}" class="range"/>
-            ${ticks}
+            <g class="ruler">
+              <line x1="32" x2="32" y1="${maxY}" y2="${minY}" class="range"/>
+              ${ticks}
+            </g>
             <!-- Boden -->
             <line x1="40" x2="310" y1="${FLOOR_Y}" y2="${FLOOR_Y}" class="floor"/>
 
             <!-- Bewegliche Gruppe: Tischplatte, innere Säulen, Monitor -->
-            <g clip-path="url(#floorclip)"><g class="mover" id="mover">
+            <g class="mover" id="mover">
               <rect class="leg-inner" x="96"  y="8" width="14" height="230" rx="2"/>
               <rect class="leg-inner" x="250" y="8" width="14" height="230" rx="2"/>
               <!-- Tischplatte -->
@@ -232,7 +258,7 @@ class DeskCard extends HTMLElement {
               <!-- Bewegungspfeile -->
               <path class="arrow" id="arrowUp"   d="M300 -40 l8 10 h-16 z"/>
               <path class="arrow" id="arrowDown" d="M300 -18 l8 -10 h-16 z"/>
-            </g></g>
+            </g>
 
             <!-- Feste äußere Säulen + Füße (über den inneren gezeichnet) -->
             <rect class="leg-outer" x="93"  y="${outerTop}" width="20" height="${FLOOR_Y - 4 - outerTop}" rx="3"/>
@@ -261,9 +287,11 @@ class DeskCard extends HTMLElement {
                   ${c.memory ? `<button class="key memory" id="mem" title="Memory: danach Positionstaste zum Speichern"><span>M</span></button>` : ""}
                 </div>` : ""}
               </div>
-              <div class="hint" id="hint"></div>`
+              `
             : ""
         }
+        </div>
+        <div class="hint" id="hint"></div>
       </ha-card>`;
 
     const $ = (id) => this.shadowRoot.getElementById(id);
@@ -292,6 +320,33 @@ class DeskCard extends HTMLElement {
         });
     }
     this._built = true;
+    this._observeSize();
+  }
+
+  // Layout an die Kachelbreite anpassen
+  _observeSize() {
+    const card = this.shadowRoot.querySelector("ha-card");
+    const apply = (w) => {
+      if (!w) return;
+      const size = w < 300 ? "s" : w < 480 ? "m" : "l";
+      if (card.dataset.size !== size) {
+        card.classList.remove("s", "m", "l");
+        card.classList.add(size);
+        card.dataset.size = size;
+      }
+    };
+    this._ro?.disconnect();
+    this._ro = new ResizeObserver((entries) => apply(entries[0].contentRect.width));
+    this._ro.observe(this);
+    apply(this.getBoundingClientRect().width || 360);
+  }
+
+  connectedCallback() {
+    if (this._built) this._observeSize();
+  }
+
+  disconnectedCallback() {
+    this._ro?.disconnect();
   }
 
   _setMemoryMode(on) {
