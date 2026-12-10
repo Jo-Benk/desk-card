@@ -8,7 +8,7 @@ animierte Seitenansicht mit Live-Höhe, Lineal, Hoch/Stopp/Runter und Memory-Tas
 > **Hinweis zur Entwicklung mit KI:** Diese Integration entwickle ich mit Unterstützung von
 > [Claude](https://www.anthropic.com/claude), einem KI-Assistenten von Anthropic. Code und Dokumentation
 > entstehen zu großen Teilen im Dialog mit Claude. Ich entscheide über jede Änderung und bin als Maintainer
-> dafür verantwortlich. Fehler oder Auffälligkeiten bitte als [Issue](https://github.com/JoBenk17B/knx-bridge/issues) melden.
+> dafür verantwortlich. Fehler oder Auffälligkeiten bitte als [Issue](https://github.com/Jo-Benk/desk-card/issues) melden.
 >
 > *This integration is developed with the help of Claude, an AI assistant by Anthropic. I review every change and remain responsible as maintainer.*
 
