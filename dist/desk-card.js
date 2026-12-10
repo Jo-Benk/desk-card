@@ -1,40 +1,58 @@
 /*
- * Desktronik Desk Card – Home Assistant Lovelace Custom Card
+ * Desk Card – Home Assistant Lovelace Custom Card
  * Visualisiert einen höhenverstellbaren Schreibtisch mit animierter Höhe,
- * Auf/Stopp/Ab sowie Memory-Tasten 1–3 und M.
+ * Hoch/Stopp/Runter sowie frei wählbaren Positions- und Memory-Tasten.
  */
-const CARD_VERSION = "1.0.0";
+const CARD_VERSION = "1.1.0";
 
 const DEFAULTS = {
   name: "Schreibtisch",
-  cover: "cover.esp32_desktronik_schreibtisch",
-  height_sensor: "sensor.esp32_desktronik_schreibtisch_hohe",
-  min_height: 63,
-  max_height: 128.5,
-  presets: [
-    { entity: "button.modbus_esp32_lueftung_taste_1", name: "1" },
-    { entity: "button.modbus_esp32_lueftung_taste_2", name: "2" },
-    { entity: "button.modbus_esp32_lueftung_taste_3", name: "3" },
-  ],
-  memory: "button.esp32_lueftung_memory",
+  min_height: 62,
+  max_height: 128,
   sit_threshold: 95,
+  presets: [],
   show_controls: true,
 };
+
+const MAX_PRESETS = 4;
 
 // Zeichengeometrie (SVG-Koordinaten)
 const FLOOR_Y = 250;
 const PX_PER_CM = 1.45;
 
-class DesktronikDeskCard extends HTMLElement {
-  static getStubConfig() {
-    return { ...DEFAULTS };
+class DeskCard extends HTMLElement {
+  static getConfigElement() {
+    return document.createElement("desk-card-editor");
+  }
+
+  // Vorschlag beim Hinzufügen: erstes Cover und erster Höhensensor in cm
+  static getStubConfig(hass) {
+    const ids = Object.keys(hass?.states || {});
+    const cover = ids.find((e) => e.startsWith("cover.") && /desk|tisch/i.test(e)) || ids.find((e) => e.startsWith("cover."));
+    const sensor =
+      ids.find((e) => e.startsWith("sensor.") && hass.states[e].attributes.unit_of_measurement === "cm" && /desk|tisch/i.test(e)) ||
+      ids.find((e) => e.startsWith("sensor.") && hass.states[e].attributes.unit_of_measurement === "cm");
+    const cfg = { name: "Schreibtisch" };
+    if (cover) cfg.cover = cover;
+    if (sensor) cfg.height_sensor = sensor;
+    return cfg;
   }
 
   setConfig(config) {
     if (!config) throw new Error("Ungültige Konfiguration");
-    this._config = { ...DEFAULTS, ...config };
-    if (!this._config.cover && !this._config.height_sensor) {
-      throw new Error("Bitte 'cover' oder 'height_sensor' angeben");
+    if (!config.cover && !config.height_sensor) {
+      throw new Error("Bitte mindestens 'cover' oder 'height_sensor' angeben");
+    }
+    const presets = (config.presets || [])
+      .map((p, i) => (typeof p === "string" ? { entity: p } : p))
+      .filter((p) => p && p.entity)
+      .map((p, i) => ({ ...p, name: p.name != null && p.name !== "" ? String(p.name) : String(i + 1) }));
+    this._config = { ...DEFAULTS, ...config, presets };
+    this._config.min_height = Number(this._config.min_height);
+    this._config.max_height = Number(this._config.max_height);
+    this._config.sit_threshold = Number(this._config.sit_threshold);
+    if (!(this._config.max_height > this._config.min_height)) {
+      throw new Error("'max_height' muss größer als 'min_height' sein");
     }
     this._built = false;
     this._lastHeight = null;
@@ -73,7 +91,12 @@ class DesktronikDeskCard extends HTMLElement {
 
   _press(entity) {
     if (!entity) return;
-    this._hass.callService("button", "press", { entity_id: entity });
+    const domain = entity.split(".")[0];
+    const [svcDomain, svc] =
+      domain === "script" ? ["script", "turn_on"] :
+      domain === "scene" ? ["scene", "turn_on"] :
+      domain === "input_button" ? ["input_button", "press"] : ["button", "press"];
+    this._hass.callService(svcDomain, svc, { entity_id: entity });
     this._haptic();
   }
 
@@ -234,10 +257,10 @@ class DesktronikDeskCard extends HTMLElement {
                   <button class="key" id="stop" title="Stopp"><ha-icon icon="mdi:stop"></ha-icon></button>
                   <button class="key" id="down" title="Runter"><ha-icon icon="mdi:arrow-down-bold"></ha-icon></button>
                 </div>
-                <div class="group">
+                ${presets || c.memory ? `<div class="group">
                   ${presets}
-                  ${c.memory ? `<button class="key memory" id="mem" title="Memory: danach 1, 2 oder 3 zum Speichern"><span>M</span></button>` : ""}
-                </div>
+                  ${c.memory ? `<button class="key memory" id="mem" title="Memory: danach Positionstaste zum Speichern"><span>M</span></button>` : ""}
+                </div>` : ""}
               </div>
               <div class="hint" id="hint"></div>`
             : ""
@@ -279,7 +302,7 @@ class DesktronikDeskCard extends HTMLElement {
     sr.getElementById("mem")?.classList.toggle("armed", on);
     sr.querySelectorAll(".preset").forEach((b) => b.classList.toggle("armed", on));
     const hint = sr.getElementById("hint");
-    if (hint) hint.textContent = on ? "Speichern: Taste 1, 2 oder 3 drücken" : "";
+    if (hint) hint.textContent = on ? "Speichern: Positionstaste drücken" : "";
     if (on) this._memTimer = setTimeout(() => this._setMemoryMode(false), 6000);
   }
 
@@ -353,13 +376,130 @@ class DesktronikDeskCard extends HTMLElement {
   }
 }
 
-customElements.define("desk-card", DesktronikDeskCard);
+customElements.define("desk-card", DeskCard);
+
+/* ---------- Grafischer Editor ---------- */
+
+class DeskCardEditor extends HTMLElement {
+  setConfig(config) {
+    this._config = { ...config };
+    this._render();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (this._form) this._form.hass = hass;
+    else this._render();
+  }
+
+  _schema() {
+    const presetFields = [];
+    for (let i = 1; i <= MAX_PRESETS; i++) {
+      presetFields.push({
+        type: "grid",
+        name: "",
+        schema: [
+          { name: `preset_${i}`, selector: { entity: { domain: ["button", "input_button", "script", "scene"] } } },
+          { name: `preset_${i}_name`, selector: { text: {} } },
+        ],
+      });
+    }
+    return [
+      { name: "name", selector: { text: {} } },
+      { name: "cover", selector: { entity: { domain: "cover" } } },
+      { name: "height_sensor", selector: { entity: { domain: ["sensor", "number", "input_number"] } } },
+      {
+        type: "grid",
+        name: "",
+        schema: [
+          { name: "min_height", selector: { number: { min: 0, max: 250, step: 0.5, mode: "box", unit_of_measurement: "cm" } } },
+          { name: "max_height", selector: { number: { min: 0, max: 250, step: 0.5, mode: "box", unit_of_measurement: "cm" } } },
+          { name: "sit_threshold", selector: { number: { min: 0, max: 250, step: 0.5, mode: "box", unit_of_measurement: "cm" } } },
+        ],
+      },
+      {
+        type: "expandable",
+        name: "",
+        title: "Tasten",
+        icon: "mdi:numeric",
+        schema: [
+          { name: "show_controls", selector: { boolean: {} } },
+          ...presetFields,
+          { name: "memory", selector: { entity: { domain: ["button", "input_button", "script"] } } },
+        ],
+      },
+    ];
+  }
+
+  _labels = {
+    name: "Name",
+    cover: "Schreibtisch-Entität (Cover, für Hoch/Stopp/Runter)",
+    height_sensor: "Höhensensor (cm)",
+    min_height: "Min. Höhe",
+    max_height: "Max. Höhe",
+    sit_threshold: "Stehen ab",
+    show_controls: "Tasten anzeigen",
+    memory: "Memory-Taste (optional)",
+  };
+
+  _toForm() {
+    const c = { ...DEFAULTS, ...this._config };
+    const data = { ...c };
+    delete data.presets;
+    (c.presets || []).slice(0, MAX_PRESETS).forEach((p, i) => {
+      const e = typeof p === "string" ? { entity: p } : p;
+      data[`preset_${i + 1}`] = e.entity;
+      data[`preset_${i + 1}_name`] = e.name ?? "";
+    });
+    return data;
+  }
+
+  _fromForm(data) {
+    const cfg = { type: this._config.type };
+    for (const k of ["name", "cover", "height_sensor", "min_height", "max_height", "sit_threshold", "show_controls", "memory"]) {
+      if (data[k] !== undefined && data[k] !== "" && data[k] !== null) cfg[k] = data[k];
+    }
+    const presets = [];
+    for (let i = 1; i <= MAX_PRESETS; i++) {
+      const entity = data[`preset_${i}`];
+      if (!entity) continue;
+      const name = data[`preset_${i}_name`];
+      presets.push({ entity, name: name ? String(name) : String(presets.length + 1) });
+    }
+    if (presets.length) cfg.presets = presets;
+    return cfg;
+  }
+
+  _render() {
+    if (!this._hass || !this._config) return;
+    if (!this._form) {
+      this._form = document.createElement("ha-form");
+      this._form.computeLabel = (s) => {
+        if (this._labels[s.name]) return this._labels[s.name];
+        const m = /^preset_(\d)(_name)?$/.exec(s.name);
+        if (m) return m[2] ? `Beschriftung ${m[1]}` : `Positionstaste ${m[1]}`;
+        return s.name;
+      };
+      this._form.addEventListener("value-changed", (ev) => {
+        ev.stopPropagation();
+        this._config = this._fromForm(ev.detail.value);
+        this.dispatchEvent(new CustomEvent("config-changed", { detail: { config: this._config }, bubbles: true, composed: true }));
+      });
+      this.appendChild(this._form);
+    }
+    this._form.hass = this._hass;
+    this._form.schema = this._schema();
+    this._form.data = this._toForm();
+  }
+}
+
+customElements.define("desk-card-editor", DeskCardEditor);
 
 window.customCards = window.customCards || [];
 window.customCards.push({
   type: "desk-card",
   name: "Desk Card",
-  description: "Animierter Schreibtisch mit Höhe, Auf/Ab und Memory-Tasten 1–3",
+  description: "Animierter höhenverstellbarer Schreibtisch mit Hoch/Runter, Positions- und Memory-Tasten",
   preview: true,
 });
 

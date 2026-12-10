@@ -24,6 +24,14 @@ animierte Seitenansicht mit Live-Höhe, Lineal, Hoch/Stopp/Runter und Memory-Tas
 
 ## Konfiguration
 
+### Grafischer Editor
+Karte im Dashboard hinzufügen → „Desk Card“ wählen. Alle Entitäten lassen sich dort per
+Auswahlfeld frei wählen: Schreibtisch-Cover, Höhensensor, bis zu 4 Positionstasten mit
+Beschriftung und die Memory-Taste. Beim Hinzufügen schlägt die Karte automatisch ein Cover
+und einen Sensor in cm vor.
+
+### YAML
+
 ```yaml
 type: custom:desk-card
 name: Schreibtisch
@@ -51,10 +59,12 @@ presets:
 | `max_height` | Zahl | Oberste Tischhöhe in cm |
 | `sit_threshold` | Zahl | Ab dieser Höhe (cm) wird „Stehen“ angezeigt (Standard 95) |
 | `memory` | Entität | `button`-Entität der Memory-Taste (optional) |
-| `presets` | Liste | Positionstasten, je mit `entity` (`button`) und `name` |
+| `presets` | Liste | Beliebig viele Positionstasten, je mit `entity` und optional `name` (Standard: 1, 2, 3 …) |
 | `show_controls` | bool | Tasten anzeigen (Standard `true`) |
 
-Mindestens `cover` oder `height_sensor` muss angegeben werden. Ohne Höhensensor wird die
+Mindestens `cover` oder `height_sensor` muss angegeben werden; alle anderen Entitäten sind optional.
+Als Positions- und Memory-Tasten funktionieren `button`-, `input_button`-, `script`- und `scene`-Entitäten.
+Kurzform für Positionstasten: `presets: [button.pos_1, button.pos_2]`. Ohne Höhensensor wird die
 Höhe aus der Cover-Position (0–100 %) zwischen `min_height` und `max_height` berechnet.
 
 ### Speichern einer Position
