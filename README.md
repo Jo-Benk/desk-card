@@ -1,37 +1,66 @@
 # Desk Card
 
-Lovelace-Karte für Home Assistant: animierter Schreibtisch (Seitenansicht) mit Live-Höhe,
-Lineal, Hoch/Stopp/Runter und Memory-Tasten 1–3 + M.
+Lovelace-Karte für Home Assistant, die einen höhenverstellbaren Schreibtisch visualisiert:
+animierte Seitenansicht mit Live-Höhe, Lineal, Hoch/Stopp/Runter und Memory-Tasten.
 
-## Installation (HACS)
-1. Dieses Repo auf GitHub pushen.
-2. HACS → ⋮ → Benutzerdefinierte Repositories → `https://github.com/Jo-Benk/desk-card`, Typ **Dashboard**.
-3. „Desk Card" installieren, Browser neu laden (Strg+F5).
+## Funktionen
+- Tischplatte, Monitor und Lampe fahren animiert mit der aktuellen Höhe mit
+- Lineal mit Höhenmarker in cm
+- Statusanzeige „Sitzen“ / „Stehen“ bzw. „fährt hoch“ / „fährt runter“
+- Hoch / Stopp / Runter über eine `cover`-Entität
+- Beliebig viele Positionstasten (`button`-Entitäten) und eine Memory-Taste zum Speichern
+- Klick auf Titel oder Grafik öffnet den Info-Dialog der Entität
 
-Manuell: `dist/desk-card.js` nach `/config/www/` kopieren und als Ressource
-`/local/desk-card.js` (JavaScript-Modul) hinzufügen.
+## Installation
+
+### HACS
+1. HACS → ⋮ → **Benutzerdefinierte Repositories**
+2. `https://github.com/Jo-Benk/desk-card` mit Typ **Dashboard** hinzufügen
+3. „Desk Card“ installieren und den Browser neu laden (Strg+F5)
+
+### Manuell
+1. `dist/desk-card.js` nach `/config/www/` kopieren
+2. Einstellungen → Dashboards → ⋮ → **Ressourcen** → `/local/desk-card.js` als **JavaScript-Modul** hinzufügen
 
 ## Konfiguration
+
 ```yaml
 type: custom:desk-card
 name: Schreibtisch
-cover: cover.esp32_desktronik_schreibtisch
-height_sensor: sensor.esp32_desktronik_schreibtisch_hohe
-min_height: 63        # cm, unterste Position
-max_height: 128.5     # cm, oberste Position
-sit_threshold: 95     # ab hier "Stehen"
-memory: button.esp32_lueftung_memory
+cover: cover.schreibtisch
+height_sensor: sensor.schreibtisch_hoehe
+min_height: 62
+max_height: 128
+sit_threshold: 95
+memory: button.schreibtisch_memory
 presets:
-  - entity: button.modbus_esp32_lueftung_taste_1
+  - entity: button.schreibtisch_position_1
     name: "1"
-  - entity: button.modbus_esp32_lueftung_taste_2
+  - entity: button.schreibtisch_position_2
     name: "2"
-  - entity: button.modbus_esp32_lueftung_taste_3
+  - entity: button.schreibtisch_position_3
     name: "3"
 ```
-Alle Werte sind Standard – `type: custom:desk-card` allein reicht.
 
-**Memory:** M drücken → Tasten 1–3 blinken 6 s → gewünschte Taste drücken = Position gespeichert.
+| Option | Typ | Beschreibung |
+|---|---|---|
+| `name` | Text | Titel der Karte |
+| `cover` | Entität | `cover`-Entität für Hoch/Stopp/Runter |
+| `height_sensor` | Entität | Sensor mit der aktuellen Höhe in cm |
+| `min_height` | Zahl | Unterste Tischhöhe in cm |
+| `max_height` | Zahl | Oberste Tischhöhe in cm |
+| `sit_threshold` | Zahl | Ab dieser Höhe (cm) wird „Stehen“ angezeigt (Standard 95) |
+| `memory` | Entität | `button`-Entität der Memory-Taste (optional) |
+| `presets` | Liste | Positionstasten, je mit `entity` (`button`) und `name` |
+| `show_controls` | bool | Tasten anzeigen (Standard `true`) |
 
-Farben per Theme/card-mod anpassbar: `--desk-top`, `--desk-top-edge`, `--desk-frame`,
-`--desk-frame-light`, `--desk-monitor`.
+Mindestens `cover` oder `height_sensor` muss angegeben werden. Ohne Höhensensor wird die
+Höhe aus der Cover-Position (0–100 %) zwischen `min_height` und `max_height` berechnet.
+
+### Speichern einer Position
+**M** drücken → die Positionstasten blinken 6 Sekunden → gewünschte Taste drücken.
+Die Karte drückt dabei nur die jeweiligen `button`-Entitäten; das Speichern selbst übernimmt die Tischsteuerung.
+
+## Farben anpassen
+Über Theme oder card-mod mit diesen CSS-Variablen:
+`--desk-top`, `--desk-top-edge`, `--desk-frame`, `--desk-frame-light`, `--desk-monitor`.
