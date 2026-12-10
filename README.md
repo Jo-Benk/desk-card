@@ -1,7 +1,7 @@
 # Desk Card
 
 Lovelace-Karte für Home Assistant, die einen höhenverstellbaren Schreibtisch visualisiert:
-animierte Seitenansicht mit Live-Höhe, Lineal, Hoch/Stopp/Runter und Memory-Tasten.
+Seitenansicht mit Live-Höhe, Lineal, Hoch/Stopp/Runter und Memory-Tasten.
 
 
 > **Hinweis zur Entwicklung mit KI:** Diese Karte entwickle ich mit Unterstützung von
@@ -12,7 +12,7 @@ animierte Seitenansicht mit Live-Höhe, Lineal, Hoch/Stopp/Runter und Memory-Tas
 > *This card is developed with the help of Claude, an AI assistant by Anthropic. I review every change and remain responsible as maintainer.*
 
 ## Funktionen
-- Tischplatte, Monitor und Lampe fahren animiert mit der aktuellen Höhe mit
+- Tischplatte, Monitor und Lampe folgen sofort der aktuellen Höhe
 - Lineal mit Höhenmarker in cm
 - Statusanzeige „Sitzen“ / „Stehen“ bzw. „fährt hoch“ / „fährt runter“
 - Hoch / Stopp / Runter über eine `cover`-Entität
@@ -48,7 +48,6 @@ height_sensor: sensor.schreibtisch_hoehe
 min_height: 62
 max_height: 128
 sit_threshold: 95
-animation_duration: 0.5
 memory: button.schreibtisch_memory
 presets:
   - entity: button.schreibtisch_position_1
@@ -70,7 +69,6 @@ presets:
 | `memory` | Entität | `button`-Entität der Memory-Taste (optional) |
 | `presets` | Liste | Beliebig viele Positionstasten, je mit `entity` und optional `name` (Standard: 1, 2, 3 …) |
 | `show_controls` | bool | Tasten anzeigen (Standard `true`) |
-| `animation_duration` | Zahl | Dauer der Höhenanimation in Sekunden, 0–3 (Standard 1, 0 = ohne Animation) |
 
 Mindestens `cover` oder `height_sensor` muss angegeben werden; alle anderen Entitäten sind optional.
 Als Positions- und Memory-Tasten funktionieren `button`-, `input_button`-, `script`- und `scene`-Entitäten.

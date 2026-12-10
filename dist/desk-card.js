@@ -1,9 +1,9 @@
 /*
  * Desk Card – Home Assistant Lovelace Custom Card
- * Visualisiert einen höhenverstellbaren Schreibtisch mit animierter Höhe,
+ * Visualisiert einen höhenverstellbaren Schreibtisch mit Live-Höhe,
  * Hoch/Stopp/Runter sowie frei wählbaren Positions- und Memory-Tasten.
  */
-const CARD_VERSION = "1.5.0";
+const CARD_VERSION = "1.6.0";
 
 const DEFAULTS = {
   name: "Schreibtisch",
@@ -12,7 +12,6 @@ const DEFAULTS = {
   sit_threshold: 95,
   presets: [],
   show_controls: true,
-  animation_duration: 1.0,
 };
 
 const MAX_PRESETS = 4;
@@ -52,8 +51,6 @@ class DeskCard extends HTMLElement {
     this._config.min_height = Number(this._config.min_height);
     this._config.max_height = Number(this._config.max_height);
     this._config.sit_threshold = Number(this._config.sit_threshold);
-    const dur = Number(this._config.animation_duration);
-    this._config.animation_duration = isNaN(dur) ? DEFAULTS.animation_duration : Math.min(Math.max(dur, 0), 5);
     if (!(this._config.max_height > this._config.min_height)) {
       throw new Error("'max_height' muss größer als 'min_height' sein");
     }
@@ -181,7 +178,6 @@ class DeskCard extends HTMLElement {
         .screen { fill: var(--primary-color); opacity: .85; }
         .lamp { fill: var(--desk-frame-light, color-mix(in srgb, var(--primary-text-color, #212121) 40%, var(--card-background-color, #fff))); }
         .lamp-light { fill: #ffd54f; opacity: .35; }
-        .mover { transition: transform var(--desk-anim, 1s) cubic-bezier(.4,.0,.2,1); }
         .marker-line { stroke: var(--primary-color); stroke-width: 1.5; stroke-dasharray: 3 3; }
         .marker-bg { fill: var(--primary-color); }
         .marker-text { fill: var(--text-primary-color, #fff); font-size: 12px; font-weight: 600;
@@ -326,7 +322,6 @@ class DeskCard extends HTMLElement {
           this._setMemoryMode(!this._memoryMode);
         });
     }
-    this.style.setProperty("--desk-anim", `${c.animation_duration}s`);
     this._built = true;
     this._observeSize();
   }
@@ -480,10 +475,6 @@ class DeskCardEditor extends HTMLElement {
         ],
       },
       {
-        name: "animation_duration",
-        selector: { number: { min: 0, max: 3, step: 0.1, mode: "slider", unit_of_measurement: "s" } },
-      },
-      {
         type: "expandable",
         name: "",
         title: "Tasten",
@@ -504,7 +495,6 @@ class DeskCardEditor extends HTMLElement {
     min_height: "Min. Höhe",
     max_height: "Max. Höhe",
     sit_threshold: "Stehen ab",
-    animation_duration: "Animationsdauer (0 = sofort)",
     show_controls: "Tasten anzeigen",
     memory: "Memory-Taste (optional)",
   };
@@ -523,7 +513,7 @@ class DeskCardEditor extends HTMLElement {
 
   _fromForm(data) {
     const cfg = { type: this._config.type };
-    for (const k of ["name", "cover", "height_sensor", "min_height", "max_height", "sit_threshold", "animation_duration", "show_controls", "memory"]) {
+    for (const k of ["name", "cover", "height_sensor", "min_height", "max_height", "sit_threshold", "show_controls", "memory"]) {
       if (data[k] !== undefined && data[k] !== "" && data[k] !== null) cfg[k] = data[k];
     }
     const presets = [];
