@@ -3,7 +3,7 @@
  * Visualisiert einen höhenverstellbaren Schreibtisch mit animierter Höhe,
  * Hoch/Stopp/Runter sowie frei wählbaren Positions- und Memory-Tasten.
  */
-const CARD_VERSION = "1.3.0";
+const CARD_VERSION = "1.4.0";
 
 const DEFAULTS = {
   name: "Schreibtisch",
@@ -73,7 +73,7 @@ class DeskCard extends HTMLElement {
 
   // Keine feste Zeilenzahl: Höhe ergibt sich aus dem Inhalt (verhindert Überlappung)
   getGridOptions() {
-    return { columns: 6, min_columns: 6 };
+    return { columns: 12, min_columns: 4, rows: "auto" };
   }
 
   /* ---------- Hilfsfunktionen ---------- */
@@ -126,7 +126,7 @@ class DeskCard extends HTMLElement {
 
     const minY = FLOOR_Y - c.min_height * PX_PER_CM;
     const maxY = FLOOR_Y - c.max_height * PX_PER_CM;
-    const vbTop = Math.floor(maxY - 90); // Platz für Monitor bei max. Höhe
+    const vbTop = Math.floor(maxY - 84); // Platz für Monitor bei max. Höhe
     const outerTop = Math.min(minY + 14, FLOOR_Y - 40);
 
     // Lineal-Ticks alle 10 cm
@@ -147,7 +147,10 @@ class DeskCard extends HTMLElement {
 
     this.shadowRoot.innerHTML = `
       <style>
-        :host { display: block; height: 100%; }
+        :host { display: block; height: 100%;
+          --desk-soft: color-mix(in srgb, var(--primary-text-color, #212121) 8%, transparent);
+          --desk-key: color-mix(in srgb, var(--primary-text-color, #212121) 10%, transparent);
+          --desk-key-hover: color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
         ha-card { padding: 12px 12px 10px; overflow: hidden; height: 100%; box-sizing: border-box;
                   display: flex; flex-direction: column; }
         .body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
@@ -155,7 +158,7 @@ class DeskCard extends HTMLElement {
         .title { font-size: 1rem; font-weight: 500; color: var(--primary-text-color); cursor: pointer;
                  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
         .badge { font-size: .72rem; padding: 2px 8px; border-radius: 999px;
-                 background: var(--secondary-background-color); color: var(--secondary-text-color);
+                 background: var(--desk-soft); color: var(--secondary-text-color);
                  display: inline-flex; align-items: center; gap: 4px; transition: background .3s, color .3s; white-space: nowrap; flex-shrink: 0; }
         .badge.moving { background: var(--accent-color, #ff9800); color: #fff; }
         .badge.unavailable { background: var(--error-color, #db4437); color: #fff; }
@@ -166,14 +169,14 @@ class DeskCard extends HTMLElement {
         .tick.minor { opacity: .3; }
         .tick-label { font-size: 9px; fill: var(--secondary-text-color); text-anchor: end; font-family: var(--ha-font-family-body, sans-serif); }
         .range { stroke: var(--primary-color); stroke-width: 3; opacity: .15; stroke-linecap: round; }
-        .leg-outer { fill: var(--desk-frame, #4a4f57); }
-        .leg-inner { fill: var(--desk-frame-light, #8a919c); }
-        .foot { fill: var(--desk-frame, #4a4f57); }
+        .leg-outer { fill: var(--desk-frame, color-mix(in srgb, var(--primary-text-color, #212121) 65%, var(--card-background-color, #fff))); }
+        .leg-inner { fill: var(--desk-frame-light, color-mix(in srgb, var(--primary-text-color, #212121) 40%, var(--card-background-color, #fff))); }
+        .foot { fill: var(--desk-frame, color-mix(in srgb, var(--primary-text-color, #212121) 65%, var(--card-background-color, #fff))); }
         .top { fill: var(--desk-top, #c49a6c); }
         .top-edge { fill: var(--desk-top-edge, #a37a4f); }
         .monitor { fill: var(--desk-monitor, #2b2f36); }
         .screen { fill: var(--primary-color); opacity: .85; }
-        .lamp { fill: var(--desk-frame-light, #8a919c); }
+        .lamp { fill: var(--desk-frame-light, color-mix(in srgb, var(--primary-text-color, #212121) 40%, var(--card-background-color, #fff))); }
         .lamp-light { fill: #ffd54f; opacity: .35; }
         .mover { transition: transform 1.1s cubic-bezier(.4,.0,.2,1); }
         .marker-line { stroke: var(--primary-color); stroke-width: 1.5; stroke-dasharray: 3 3; }
@@ -183,14 +186,15 @@ class DeskCard extends HTMLElement {
         .arrow { fill: var(--accent-color, #ff9800); opacity: 0; transition: opacity .3s; }
         .arrow.on { opacity: 1; animation: pulse 0.8s ease-in-out infinite; }
         @keyframes pulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
-        .controls { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; flex: 0 0 auto; }
-        .group { display: flex; gap: 4px; background: var(--secondary-background-color); padding: 4px; border-radius: 12px; }
-        .key { border: none; cursor: pointer; min-width: 36px; height: 36px; border-radius: 9px; flex: 1 1 0; box-sizing: border-box;
-               background: var(--card-background-color, #fff); color: var(--primary-text-color);
+        .controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; flex: 0 0 auto; }
+        .group { display: flex; gap: 6px; }
+        .key { border: none; cursor: pointer; min-width: 36px; height: 38px; border-radius: 12px; flex: 1 1 0; box-sizing: border-box;
+               background: var(--desk-key); color: var(--primary-text-color);
                font-size: .95rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center;
-               box-shadow: 0 1px 2px rgba(0,0,0,.15); transition: transform .1s, background .2s, color .2s; padding: 0 8px; }
+               transition: transform .1s, background .2s, color .2s; padding: 0 8px; }
         .key:active { transform: scale(.93); }
-        .key:hover { background: var(--primary-color); color: var(--text-primary-color, #fff); }
+        @media (hover: hover) { .key:hover { background: var(--desk-key-hover); } }
+        .key:active { background: var(--primary-color); color: var(--text-primary-color, #fff); }
         .key ha-icon { --mdc-icon-size: 20px; }
         .key.memory { color: var(--accent-color, #ff9800); }
         .key.memory.armed { background: var(--accent-color, #ff9800); color: #fff; animation: blink 1s steps(2) infinite; }
