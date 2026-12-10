@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#29b6f6"/>
+      <stop offset="1" stop-color="#0277bd"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Monitor -->
+  <rect x="186" y="108" width="140" height="92" rx="10" fill="#263238"/>
+  <rect x="196" y="118" width="120" height="72" rx="5" fill="#b3e5fc"/>
+  <rect x="249" y="198" width="14" height="32" fill="#263238"/>
+  <rect x="222" y="226" width="68" height="10" rx="5" fill="#263238"/>
+  <!-- Tischplatte -->
+  <rect x="96" y="238" width="320" height="26" rx="8" fill="#d7a36d"/>
+  <rect x="96" y="256" width="320" height="8" rx="4" fill="#a8743f"/>
+  <!-- Säulen -->
+  <rect x="140" y="264" width="22" height="70" fill="#cfd8dc"/>
+  <rect x="350" y="264" width="22" height="70" fill="#cfd8dc"/>
+  <rect x="134" y="322" width="34" height="86" rx="5" fill="#37474f"/>
+  <rect x="344" y="322" width="34" height="86" rx="5" fill="#37474f"/>
+  <!-- Füße -->
+  <rect x="104" y="402" width="94" height="16" rx="8" fill="#37474f"/>
+  <rect x="314" y="402" width="94" height="16" rx="8" fill="#37474f"/>
+  <!-- Hoch/Runter-Pfeil -->
+  <path fill="#ffb300" d="M256 286 l34 36 h-21 v44 h21 l-34 36 l-34 -36 h21 v-44 h-21 z"/>
+</svg>
